@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps Task Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body><div class="wrap">
+  <nav><a class="active" href="/">Tasks</a><a id="nav-status" href="/status.html">System status</a></nav>
+  <header>
+    <h1 id="page-title">DevOps Task Tracker</h1>
+    <p class="meta">Served by backend: <b id="instance">...</b></p>
+  </header>
+  <div class="error" id="error" role="alert" hidden></div>
+  <div class="card stats">
+    <div class="stat"><b id="count-total">0</b><span>Total</span></div>
+    <div class="stat"><b id="count-open">0</b><span>Open</span></div>
+    <div class="stat"><b id="count-done">0</b><span>Done</span></div>
+  </div>
+  <form class="card row" id="task-form">
+    <input type="text" id="task-input" aria-label="Task title" placeholder="What needs doing?" maxlength="200" required>
+    <select id="priority-input" aria-label="Priority">
+      <option value="low">Low</option>
+      <option value="medium" selected>Medium</option>
+      <option value="high">High</option>
+    </select>
+    <input type="date" id="due-input" aria-label="Due date">
+    <button id="add-btn" type="submit">Add</button>
+    <button id="cancel-btn" class="plain" type="button" hidden>Cancel</button>
+  </form>
+  <div class="card">
+    <div class="row tools">
+      <input type="search" id="search-input" aria-label="Search tasks" placeholder="Search tasks">
+      <div class="filters">
+        <button type="button" class="plain active" data-filter="all">All</button>
+        <button type="button" class="plain" data-filter="open">Open</button>
+        <button type="button" class="plain" data-filter="done">Done</button>
+      </div>
+    </div>
+    <ul id="task-list"></ul>
+    <p class="empty" id="empty" hidden></p>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

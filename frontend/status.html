@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System status - DevOps Task Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body><div class="wrap">
+  <nav><a id="nav-tasks" href="/">Tasks</a><a class="active" href="/status.html">System status</a></nav>
+  <header>
+    <h1 id="status-title">System status</h1>
+    <p class="meta">A live check through all three tiers.</p>
+  </header>
+  <div class="card">
+    <ul>
+      <li class="task"><span class="title">Frontend (nginx)</span><b class="state ok" id="frontend-state">Connected</b></li>
+      <li class="task"><span class="title">Frontend to backend (Flask API)<small id="backend-detail"></small></span><b class="state" id="backend-state">Checking</b></li>
+      <li class="task"><span class="title">Backend to database (PostgreSQL)<small id="database-detail"></small></span><b class="state" id="database-state">Checking</b></li>
+    </ul>
+  </div>
+</div>
+<script src="status.js"></script>
+</body>
+</html>

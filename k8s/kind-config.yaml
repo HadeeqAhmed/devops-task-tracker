@@ -1,0 +1,11 @@
+# Cluster definition for kind. Not applied with kubectl.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: task-tracker
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # http://127.0.0.1:8081 on this computer -> NodePort 30080 in the cluster
+      - containerPort: 30080
+        hostPort: 8081
+        listenAddress: "127.0.0.1"

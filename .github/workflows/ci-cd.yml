@@ -1,0 +1,102 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DB_PASSWORD: pipeline-test-only # throwaway databases that exist only during a run
+
+jobs:
+  build:
+    name: 1. Build frontend and backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check backend and frontend source
+        run: |
+          python3 -m py_compile backend/app.py
+          node --check frontend/app.js
+          node --check frontend/status.js
+      - name: Build frontend image
+        run: docker compose build frontend
+      - name: Build backend image
+        run: docker compose build backend
+
+  test:
+    name: 2. Automated tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Start the application
+        run: docker compose up -d --build --wait
+      - name: Run API and Selenium tests
+        run: |
+          pip install -r tests/requirements.txt
+          pytest tests -v --html=reports/report.html --self-contained-html
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-report
+          path: reports/
+
+  push:
+    name: 3. Push images to Docker Hub
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to Docker Hub
+        env:
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$HUB_TOKEN" | docker login -u "$HUB_USER" --password-stdin
+      - name: Build and push
+        run: |
+          for tier in frontend backend database; do
+            image="$HUB_USER/task-tracker-$tier"
+            docker build -t "$image:$GITHUB_SHA" -t "$image:latest" "./$tier"
+            docker push --all-tags "$image"
+          done
+
+  deploy:
+    name: 4. Deploy to Kubernetes
+    needs: push
+    runs-on: ubuntu-latest
+    env:
+      HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create a Kubernetes cluster
+        run: kind create cluster --config k8s/kind-config.yaml --wait 120s
+      - name: Deploy the images from this commit
+        run: |
+          kubectl create secret generic db-secret --from-literal=DB_PASSWORD="$DB_PASSWORD"
+          sed -i -E "s#image: [^/]+/(task-tracker-[a-z]+):latest#image: $HUB_USER/\1:$GITHUB_SHA#" k8s/app/*.yaml
+          kubectl apply -f k8s/app
+          kubectl rollout status statefulset/database --timeout=180s
+          kubectl rollout status deployment/backend --timeout=180s
+          kubectl rollout status deployment/frontend --timeout=180s
+      - name: Verify the deployment
+        run: |
+          kubectl get pods,svc -o wide
+          curl --fail --retry 5 --retry-all-errors http://127.0.0.1:8081/api/status
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl describe pods
+          kubectl logs -l app=backend --tail=50
